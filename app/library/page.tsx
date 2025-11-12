@@ -1,0 +1,280 @@
+import { LibraryTabs } from "@/components/library/library-tabs"
+import { Card, CardContent } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Search } from "lucide-react"
+import clientPromise from "@/lib/mongodb"
+import Image from "next/image"
+
+type LibraryContent = {
+  about?: string
+  hours?: string
+  [key: string]: any
+}
+
+async function getLibraryContent(): Promise<{ content: LibraryContent; resources: any[] }> {
+  try {
+    const client = await clientPromise
+    const db = client.db("fashion_institute")
+
+    const content = (await db.collection("content").findOne({ section: "library" })) as LibraryContent | null
+    const resources = (await db.collection("library_resources").find({}).sort({ category: 1 }).toArray()) as any[]
+
+    return {
+      content: content || {},
+      resources: resources || [],
+    }
+  } catch (error) {
+    console.error("Error fetching library content:", error)
+    return {
+      content: {},
+      resources: [],
+    }
+  }
+}
+
+function SectionHero({ title, bgImage }: { title: string; bgImage?: string }) {
+  return (
+    <div className="relative w-full h-56 md:h-56 flex items-center justify-center overflow-hidden">
+      {bgImage && (
+        <Image
+          src={bgImage}
+          alt={title}
+          fill
+          className="object-cover"
+          style={{ zIndex: 0 }}
+        />
+      )}
+      {/* Unique overlay with multiple gradients and shapes */}
+      <div className="absolute inset-0 z-10 pointer-events-none">
+        <div className="absolute inset-0 bg-gradient-to-br from-purple-800/70 via-teal-600/60 to-purple-400/40" />
+        <div className="absolute -top-10 -left-10 w-48 h-48 bg-purple-400/30 rounded-full blur-2xl" />
+        <div className="absolute top-10 right-0 w-40 h-40 bg-teal-300/30 rounded-full blur-2xl" />
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-96 h-24 bg-white/10 rounded-full blur-3xl" />
+        <svg className="absolute bottom-0 left-0 w-full" height="40" viewBox="0 0 100 10" preserveAspectRatio="none">
+          <polygon points="0,10 100,0 100,10" fill="#F7F9FC" />
+        </svg>
+      </div>
+      <div className="relative z-20 flex flex-col items-center justify-center w-full h-full">
+        <h1 className="text-2xl md:text-4xl font-bold text-white text-center drop-shadow-lg py-8">
+          {title}
+        </h1>
+      </div>
+    </div>
+  )
+}
+
+export default async function LibraryPage({ searchParams }: { searchParams: { category?: string } }) {
+  const { content, resources } = await getLibraryContent()
+
+  const category = searchParams.category || 'about'
+
+  // Hardcoded books for when database is empty
+  const defaultBooks = [
+    {
+      title: "Fundamentals of Nursing",
+      author: "Dr. Patricia A. Potter",
+      description: "Comprehensive guide to basic nursing principles, patient care, and clinical practice fundamentals.",
+      isbn: "978-0123456789"
+    },
+    {
+      title: "Medical-Surgical Nursing",
+      author: "Dr. Sharon L. Lewis",
+      description: "Essential textbook covering medical-surgical nursing care across the lifespan with evidence-based practice.",
+      isbn: "978-0234567891"
+    },
+    {
+      title: "Community Health Nursing",
+      author: "Dr. Mary A. Nies",
+      description: "Focus on community-based nursing practice, public health principles, and population health management.",
+      isbn: "978-0345678912"
+    },
+    {
+      title: "Maternal and Child Health Nursing",
+      author: "Dr. Adele Pillitteri",
+      description: "Comprehensive guide to maternal-child nursing care including pregnancy, childbirth, and pediatric care.",
+      isbn: "978-0456789123"
+    },
+    {
+      title: "Psychiatric Mental Health Nursing",
+      author: "Dr. Gail W. Stuart",
+      description: "Mental health nursing principles, therapeutic communication, and psychiatric care approaches.",
+      isbn: "978-0567891234"
+    },
+    {
+      title: "Nursing Research and Evidence-Based Practice",
+      author: "Dr. Denise F. Polit",
+      description: "Research methodologies in nursing and application of evidence-based practice in healthcare.",
+      isbn: "978-0678912345"
+    }
+  ]
+
+  // Use database books if available, otherwise use default books
+  const availableBooks = resources.filter(r => r.category === 'books').length > 0 
+    ? resources.filter(r => r.category === 'books')
+    : defaultBooks
+
+  return (
+    <>
+      <SectionHero title="Library & Resources" bgImage="/header.webp" />
+      <div className="container mx-auto px-4 py-12">
+        
+        {/* About Section */}
+        {category === 'about' && (
+          <>
+            <h1 className="text-3xl font-bold text-center mb-12">Library & Resources</h1>
+            <div className="grid md:grid-cols-2 gap-8 mb-12">
+              <div>
+                <h2 className="text-2xl font-bold mb-4 text-purple-800">About Our Library</h2>
+                <div className="prose max-w-none">
+                  {content.about ? (
+                    <div dangerouslySetInnerHTML={{ __html: content.about }} />
+                  ) : (
+                    <>
+                      <p>
+                        Sanika College of Nursing library is a comprehensive resource center for nursing
+                        students and faculty. Our library houses an extensive collection of books, journals, magazines,
+                        digital resources, and archives related to nursing sciences, healthcare practices, medical knowledge, and
+                        clinical research.
+                      </p>
+                      <p>
+                        Our mission is to provide students with access to quality resources that enhance their learning
+                        experience and support their academic and research endeavors. The library is continuously updated with
+                        the latest publications and digital resources to keep pace with the evolving healthcare industry.
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                <div className="mt-6">
+                  <h3 className="text-lg font-semibold mb-2 text-purple-700">Library Hours</h3>
+                  <ul className="space-y-1">
+                    {content.hours ? (
+                      <div dangerouslySetInnerHTML={{ __html: content.hours }} />
+                    ) : (
+                      <>
+                        <li className="flex justify-between">
+                          <span>Monday - Friday</span>
+                          <span>9:00 AM - 6:00 PM</span>
+                        </li>
+                        <li className="flex justify-between">
+                          <span>Saturday</span>
+                          <span>10:00 AM - 4:00 PM</span>
+                        </li>
+                        <li className="flex justify-between">
+                          <span>Sunday</span>
+                          <span>Closed</span>
+                        </li>
+                      </>
+                    )}
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <Card className="mb-12 overflow-hidden border-rose-100 hover:shadow-lg transition-shadow">
+              <CardContent className="p-6">
+                <div className="flex flex-col md:flex-row items-center gap-6">
+                  <div className="flex-shrink-0 text-purple-100 p-4 rounded-full">
+                    <Search className="h-8 w-8 text-purple-600" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold mb-2 text-purple-800">Online Catalog</h2>
+                    <p className="text-gray-700 mb-4">
+                      Search our online catalog to find books, journals, and other resources available in our library. You can
+                      check availability, place holds, and renew borrowed items through our online system.
+                    </p>
+                    <Button className="bg-purple-600 hover:bg-purple-700">Access Online Catalog</Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </>
+        )}
+
+        {/* Books Section */}
+        {category === 'books' && (
+          <>
+            <h1 className="text-3xl font-bold text-center mb-12">Available Books</h1>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {availableBooks.map((book, index) => (
+                <Card key={index} className="hover:shadow-md transition-shadow">
+                  <CardContent className="p-6">
+                    <h3 className="text-lg font-semibold text-purple-900 mb-2">{book.title}</h3>
+                    {book.author && <p className="text-gray-600 mb-2">Author: {book.author}</p>}
+                    {book.description && <p className="text-gray-500 text-sm mb-3">{book.description}</p>}
+                    {book.isbn && <p className="text-gray-400 text-xs">ISBN: {book.isbn}</p>}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </>
+        )}
+
+        {/* Services Section */}
+        {category === 'services' && (
+          <>
+            <h1 className="text-3xl font-bold text-center mb-12">Library Services</h1>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              <Card className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <h3 className="text-xl font-bold mb-3 text-purple-900">Book Lending</h3>
+                  <p className="text-gray-700 mb-4">
+                    Borrow books for extended periods to support your studies and research. Students can check out up to 5 books at a time.
+                  </p>
+                  <ul className="text-sm text-gray-600 space-y-1">
+                    <li>• Loan period: 15 days for students</li>
+                    <li>• Renewal available (subject to availability)</li>
+                    <li>• Late return charges apply</li>
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <h3 className="text-xl font-bold mb-3 text-purple-900">Digital Resources</h3>
+                  <p className="text-gray-700 mb-4">
+                    Access to online journals, e-books, and digital databases for pharmaceutical research and studies.
+                  </p>
+                  <ul className="text-sm text-gray-600 space-y-1">
+                    <li>• Online journal access</li>
+                    <li>• E-book collection</li>
+                    <li>• Research database access</li>
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <h3 className="text-xl font-bold mb-3 text-purple-900">Reading Room</h3>
+                  <p className="text-gray-700 mb-4">
+                    Quiet study spaces with comfortable seating and proper lighting for focused reading and research.
+                  </p>
+                  <ul className="text-sm text-gray-600 space-y-1">
+                    <li>• Silent study area</li>
+                    <li>• Individual study carrels</li>
+                    <li>• Group study rooms</li>
+                  </ul>
+                </CardContent>
+              </Card>
+
+              <Card className="hover:shadow-md transition-shadow">
+                <CardContent className="p-6">
+                  <h3 className="text-xl font-bold mb-3 text-purple-900">Reference Services</h3>
+                  <p className="text-gray-700 mb-4">
+                    Professional assistance for research, citations, and finding relevant academic resources for your projects.
+                  </p>
+                  <ul className="text-sm text-gray-600 space-y-1">
+                    <li>• Research assistance</li>
+                    <li>• Citation guidance</li>
+                    <li>• Literature search support</li>
+                  </ul>
+                </CardContent>
+              </Card>
+            </div>
+          </>
+        )}
+
+      </div>
+    </>
+  )
+}
